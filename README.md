@@ -67,11 +67,30 @@ Routing threshold θ₁ = 0.5, decision threshold θ₂ = 0.85.
 ## Repository structure
 
 ```
-notebooks/     Training and evaluation notebooks, one per module and baseline
-src/           Data engineering pipeline, serialization, and cascade inference
-models/        Fine-tuned checkpoints (see Releases)
-artifacts/     Confusion matrices and per-class reports
+ben_vs_attck_spec/   Stage 1 — Attack Detector: candidate architectures
+ben_vs_oth_spec/     Stage 2A — Benign Validator: candidate architectures
+attck_spec/          Stage 2B — Multiclass Attack Classifier: candidate architectures
+ensemble/            End-to-end cascade inference and evaluation
+baselines/           Eight single-model baselines on the full six-class problem
 ```
+
+Each specialist folder contains the notebooks for the candidate architectures evaluated for that stage, under the selection criterion described in the paper.
+
+---
+
+## Checkpoints
+
+The three selected specialists are published under [Releases](../../releases).
+
+| File | Model | Stage | Size |
+|---|---|---|---|
+| `minilm_l6_binary.zip` | MiniLM-L6 | 1 — Attack Detector | 71 MB |
+| `roberta_specialist.zip` | RoBERTa-base | 2A — Benign Validator | 411 MB |
+| `distilbert_attacks.zip` | DistilBERT-base | 2B — Multiclass Attack Classifier | 241 MB |
+
+`distilbert_attacks.zip` also contains the preprocessing artifacts computed over the full class set: `train_medians.pkl` (per-feature medians from the training partition) and `drop_cols.pkl` (columns removed by the feature selection procedure). Their Benign Validator counterparts, `train_medians_spec.pkl` and `drop_cols_spec.pkl`, are recomputed over the three-class subset and are included in the repository.
+
+Unzip all three archives into `models/` before running the ensemble notebook. Alternatively, retrain every specialist from scratch with the notebooks in the folders listed above.
 
 ---
 
@@ -89,17 +108,14 @@ numpy 2.0.2
 pandas 2.2.2
 kaggle 2.0.2
 ```
+
 ---
 
 ## Dataset
 
-CIC-DDoS2019, produced by the Canadian Institute for Cybersecurity. This work uses the preprocessed version V3 available on Kaggle, which corrects missing and infinite values, duplicate records, and an attack-to-benign ratio of ~4,000:1 (reduced to 9:1).
+CIC-DDoS2019, produced by the Canadian Institute for Cybersecurity. This work uses the preprocessed version V3 available on Kaggle, which retains the original feature set and class structure while correcting missing and infinite values, duplicate records, and an attack-to-benign ratio of ~4,000:1 (reduced to 9:1).
 
-```bash
-kaggle datasets download -d dhoogla/cicddos2019
-```
-
-Seven classes are retained as targets — the only ones shared by both the training and test partitions — and Syn and UDPLag are consolidated into `Other`.
+Seven classes are retained as targets (the only ones shared by both the training and test partitions) and Syn and UDPLag are consolidated into `Other`.
 
 ---
 
@@ -107,10 +123,10 @@ Seven classes are retained as targets — the only ones shared by both the train
 
 1. Download the dataset and place it under `data/`.
 2. Run the base preprocessing pipeline (feature cleaning, median imputation, feature selection, text serialization).
-3. Fine-tune each specialist, or download the checkpoints from Releases.
-4. Run cascade inference over the held-out test partition.
+3. Download the checkpoints from Releases, or fine-tune each specialist with the notebooks in its folder.
+4. Run the cascade inference notebook in `ensemble/` over the held-out test partition.
 
-All runs use a fixed random seed with deterministic cuDNN kernels. Inference latency is measured at batch size 1, preceded by a discarded warm-up pass over 200 records and timed between CUDA synchronization barriers.
+All runs use a fixed random seed with deterministic cuDNN kernels. Inference latency is measured at batch size 1, preceded by a discarded warm-up pass over 200 records and timed between CUDA synchronization barriers. Peak GPU memory is reported as the maximum across the three stages rather than their sum, since they execute sequentially.
 
 ---
 
@@ -124,3 +140,5 @@ All runs use a fixed random seed with deterministic cuDNN kernels. Inference lat
   year    = {2026}
 }
 ```
+
+---
