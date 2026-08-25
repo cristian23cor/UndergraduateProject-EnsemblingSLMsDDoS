@@ -121,13 +121,22 @@ Seven classes are retained as targets (the only ones shared by both the training
 
 ## Reproducing the results
 
-1. Download the dataset and place it under `data/`.
-2. Run the base preprocessing pipeline (feature cleaning, median imputation, feature selection, text serialization).
-3. Download the checkpoints from Releases, or fine-tune each specialist with the notebooks in its folder.
-4. Run the cascade inference notebook in `ensemble/` over the held-out test partition.
+**With the released checkpoints (recommended).** Download the three archives from
+[Releases](../../releases), unzip them into `models/`, and run the notebook in
+`ensemble/`. It loads the CIC-DDoS2019 test partition, applies the per-module
+preprocessing, and reproduces the metrics reported above.
 
-All runs use a fixed random seed with deterministic cuDNN kernels. Inference latency is measured at batch size 1, preceded by a discarded warm-up pass over 200 records and timed between CUDA synchronization barriers. Peak GPU memory is reported as the maximum across the three stages rather than their sum, since they execute sequentially.
+**From scratch.** Each specialist folder contains one notebook per candidate
+architecture; the selected models are MiniLM-L6 (`ben_vs_attck_spec/`),
+RoBERTa-base (`ben_vs_oth_spec/`), and DistilBERT-base (`attck_spec/`). Every
+notebook is self-contained: it downloads the dataset, applies the data
+engineering pipeline for its subtask, and fine-tunes the model. Run the three
+selected notebooks, then the ensemble notebook.
 
+All runs use a fixed random seed. Inference latency is measured at batch size 1, 
+preceded by a discarded warm-up pass over 200 records and timed between CUDA
+synchronization barriers. Peak GPU memory is reported as the maximum across the
+three stages rather than their sum, since they execute sequentially.
 ---
 
 ## Citation
